@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Escape Velocity</title>
+  <meta name="description" content="An AI quiz built as a rocket launch, answer right to build your rocket part by part, then launch. Units I & II.">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;700&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=JetBrains+Mono:wght@500;700&display=swap">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+  <!-- reusable rocket (cloned into rail + launch stage) -->
+  <template id="rocket-tpl">
+    <svg class="rocket" viewBox="0 0 100 300" fill="none" aria-hidden="true">
+      <g class="flame">
+        <path d="M41 270 Q50 326 59 270 Q50 292 41 270Z" fill="#ffba3a"/>
+        <path d="M45 270 Q50 308 55 270 Q50 290 45 270Z" fill="#ff6b35"/>
+      </g>
+      <g class="part p1" data-i="1">
+        <path d="M35 232 L19 282 L35 266 Z" fill="#ff6b35" stroke="#13233b" stroke-width="2.5" stroke-linejoin="round"/>
+        <path d="M65 232 L81 282 L65 266 Z" fill="#ff6b35" stroke="#13233b" stroke-width="2.5" stroke-linejoin="round"/>
+        <path d="M42 250 L58 250 L62 272 L38 272 Z" fill="#cdd9e6" stroke="#13233b" stroke-width="2.5" stroke-linejoin="round"/>
+      </g>
+      <rect class="part p2" data-i="2" x="33" y="165" width="34" height="92" rx="7" fill="#fff" stroke="#13233b" stroke-width="2.5"/>
+      <rect class="part p3" data-i="3" x="31" y="150" width="38" height="18" rx="4" fill="#13233b"/>
+      <rect class="part p4" data-i="4" x="35" y="78" width="30" height="76" rx="7" fill="#fff" stroke="#13233b" stroke-width="2.5"/>
+      <g class="part p5" data-i="5">
+        <circle cx="50" cy="108" r="11" fill="#2f8fd6" stroke="#13233b" stroke-width="2.5"/>
+        <circle cx="50" cy="105" r="4.5" fill="#bfe3f7"/>
+      </g>
+      <path class="part p6" data-i="6" d="M50 16 Q66 48 66 82 L34 82 Q34 48 50 16 Z" fill="#ff6b35" stroke="#13233b" stroke-width="2.5" stroke-linejoin="round"/>
+    </svg>
+  </template>
+
+  <!-- ============ LANDING ============ -->
+  <section id="screen-start">
+    <div class="pad">
+      <span class="cloud c1"></span><span class="cloud c2"></span>
+      <div class="toprow">
+        <span class="tag orange">DSC401-6 · Artificial Intelligence</span>
+        <span class="tag">Units I &amp; II</span>
+      </div>
+      <div class="eyebrow">Interactive AI Launch</div>
+      <h1>Escape<br><span class="vel">Velocity</span></h1>
+      <div id="landing-rocket"></div>
+      <div class="launch-pad-base"></div>
+      <p class="lede">An AI quiz built as a rocket launch. Every right answer bolts on another part. Answer enough and you reach orbit, miss too many and it never leaves the pad.</p>
+      <button class="btn cta" id="open-setup">
+        <svg class="i" viewBox="0 0 24 24" style="stroke:#fff"><path d="M12 2c3 3 5 7 5 11a5 5 0 0 1-10 0c0-4 2-8 5-11Z"/><path d="M8 20l-2 2M16 20l2 2"/></svg>
+        Prepare for Launch
+      </button>
+      <div class="credit">Neekitasingh Rajput · 2441339</div>
+    </div>
+  </section>
+
+  <!-- ============ SETUP MODAL ============ -->
+  <div class="modal-scrim" id="setup-modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-label="Mission setup">
+      <div class="modal-head">
+        <h2>Mission Control</h2>
+        <button class="iconbtn" id="close-setup" aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+      </div>
+      <div class="tabs" role="tablist">
+        <button class="tabbtn" id="tab-setup" role="tab" aria-selected="true" aria-controls="pane-setup">Mission Setup</button>
+        <button class="tabbtn" id="tab-manual" role="tab" aria-selected="false" aria-controls="pane-manual">Flight Manual</button>
+      </div>
+
+      <div class="tabpane" id="pane-setup" role="tabpanel">
+        <div class="field">
+          <span class="lbl">Difficulty</span>
+          <div class="chips" id="diff-chips">
+            <button class="chip" aria-pressed="true" data-v="all">Mixed</button>
+            <button class="chip" aria-pressed="false" data-v="easy">Easy</button>
+            <button class="chip" aria-pressed="false" data-v="medium">Medium</button>
+            <button class="chip" aria-pressed="false" data-v="hard">Hard</button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="lbl">Questions</span>
+          <div class="chips" id="len-chips">
+            <button class="chip" aria-pressed="true" data-v="10">10</button>
+            <button class="chip" aria-pressed="false" data-v="20">20</button>
+            <button class="chip" aria-pressed="false" data-v="0">All 55</button>
+          </div>
+        </div>
+        <div class="field">
+          <span class="lbl">Countdown (time per question)</span>
+          <div class="chips" id="time-chips">
+            <button class="chip" aria-pressed="true" data-v="30">30 s</button>
+            <button class="chip" aria-pressed="false" data-v="45">45 s</button>
+            <button class="chip" aria-pressed="false" data-v="0">No timer</button>
+          </div>
+        </div>
+        <span id="qcount"></span>
+        <button class="btn" id="start-btn" style="width:100%">
+          <svg class="i" viewBox="0 0 24 24" style="stroke:#fff"><path d="M5 3l14 9-14 9V3z"/></svg>
+          Ignition, start launch
+        </button>
+      </div>
+
+      <div class="tabpane manual" id="pane-manual" role="tabpanel" hidden>
+        <div class="mrow"><div class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M12 2c3 3 5 7 5 11a5 5 0 0 1-10 0c0-4 2-8 5-11Z"/></svg></div>
+          <div><h4>Build your rocket</h4><small>Every correct answer adds another part, engine, tanks, capsule, nose cone. Clear enough and it's ready to fly.</small></div></div>
+        <div class="mrow"><div class="ic"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+          <div><h4>Countdown</h4><small>Each question is timed. The faster you answer, the more Thrust (score) you earn.</small></div></div>
+        <div class="mrow"><div class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 16 0"/><path d="M4 12h16M12 4v4"/><circle cx="12" cy="14" r="2"/></svg></div>
+          <div><h4>Ground Control <span style="color:var(--muted);font-family:var(--font-m);font-size:12px">· x3</span></h4><small>Radio down for a hint when a question has you stuck.</small></div></div>
+        <div class="mrow"><div class="ic"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 8l8 8M16 8l-8 8"/></svg></div>
+          <div><h4>Jettison <span style="color:var(--muted);font-family:var(--font-m);font-size:12px">· x2</span></h4><small>Drop two wrong options as dead weight, leaving a 50:50.</small></div></div>
+        <div class="mrow"><div class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M3 21h18"/><path d="M6 21V5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v16"/></svg></div>
+          <div><h4>Reach orbit</h4><small>Answer 60% of the questions or more and you launch for real. Fall short and the rocket fails on the pad.</small></div></div>
+        <button class="btn ghost" id="bank-btn" style="width:100%;margin-top:14px">Browse the full answer key</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ============ QUIZ ============ -->
+  <section id="screen-quiz" hidden>
+    <div class="wrap">
+      <div class="mission">
+        <aside class="rail">
+          <div class="rlabel">Assembly</div>
+          <div class="rail-stage">
+            <div class="altticks"><span>100</span><span>75</span><span>50</span><span>25</span><span>0</span></div>
+            <div id="rail-rocket"></div>
+          </div>
+          <div class="pct"><span id="rail-pct">0</span> <small>parts</small></div>
+        </aside>
+
+        <div class="col">
+          <div class="hud">
+            <div class="stat"><b class="tnum" id="hud-node">1/10</b><small>Question</small></div>
+            <div class="stat"><b class="tnum" id="hud-score">0</b><small>Thrust</small></div>
+            <div class="stat"><b class="tnum" id="hud-streak">0</b><small>Boost</small></div>
+            <div class="timer"><span class="tl">Countdown</span>
+              <div class="ring" id="ring" style="--p:100"><span id="ring-t">30</span></div>
+            </div>
+          </div>
+
+          <div class="card qpanel" id="qpanel">
+            <div class="qmeta" id="qmeta"></div>
+            <div class="qtext" id="qtext"></div>
+            <div class="qsub" id="qsub"></div>
+
+            <div class="qbody">
+              <div class="opts" id="opts"></div>
+              <div class="hintbox" id="hintbox"><b>Ground Control</b><div id="hinttext" style="margin-top:4px"></div></div>
+              <div class="feedback" id="feedback">
+                <div class="verdict" id="verdict"></div>
+                <p id="explain"></p>
+              </div>
+            </div>
+
+            <div class="cardfoot">
+              <div class="lifelines">
+                <button class="life" id="life-hint"><svg class="i" viewBox="0 0 24 24" style="width:15px;height:15px"><path d="M4 12a8 8 0 0 1 16 0"/><path d="M4 12h16"/><circle cx="12" cy="13" r="2"/></svg> Ground Control <span class="n" id="n-hint">x3</span></button>
+                <button class="life" id="life-prune"><svg class="i" viewBox="0 0 24 24" style="width:15px;height:15px"><circle cx="12" cy="12" r="9"/><path d="M8 8l8 8M16 8l-8 8"/></svg> Jettison <span class="n" id="n-prune">x2</span></button>
+              </div>
+              <div class="qnav"><button class="btn" id="next-btn" disabled>Next</button></div>
+            </div>
+          </div>
+          <div class="foot">Keys: 1 to 4 pick · G ground control · J jettison · Enter next</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ LAUNCH STAGE ============ -->
+  <div id="launch-stage">
+    <div class="scene">
+      <div class="caption" id="launch-caption"></div>
+      <div class="big" id="big-rocket"></div>
+      <div class="ground"></div>
+    </div>
+  </div>
+
+  <!-- ============ RESULTS ============ -->
+  <section id="screen-result" hidden>
+    <div class="wrap">
+      <div class="card result">
+        <div class="outcome" id="outcome">
+          <svg class="r" id="result-badge" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"></svg>
+          <span class="obadge" id="o-pct">-</span>
+          <h2 id="o-title">-</h2>
+          <div class="score tnum"><span id="r-score">0</span><small>/<span id="r-max">0</span></small></div>
+          <p id="o-desc"></p>
+        </div>
+        <div class="rstats">
+          <div class="rstat"><b class="tnum" id="r-correct">0</b><small>Parts built</small></div>
+          <div class="rstat"><b class="tnum" id="r-acc">0%</b><small>Accuracy</small></div>
+          <div class="rstat"><b class="tnum" id="r-time">0s</b><small>Time</small></div>
+        </div>
+        <div class="break">
+          <h3>Where you lost thrust</h3>
+          <div id="breakdown"></div>
+        </div>
+        <div class="save">
+          <div class="field"><span class="lbl">Log your flight</span>
+            <input type="text" id="who" maxlength="18" placeholder="Name or initials"></div>
+          <button class="btn blue" id="save-btn">Save</button>
+        </div>
+        <div>
+          <h3 style="font-size:19px;margin-bottom:10px">Flight log</h3>
+          <ol class="lead" id="leaderboard"></ol>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn" id="again-btn">Launch again</button>
+          <button class="btn ghost" id="review-btn">Review this flight</button>
+        </div>
+      </div>
+      <div class="foot">Neekitasingh Rajput · 2441339 · DSC401-6 Artificial Intelligence</div>
+    </div>
+  </section>
+
+  <!-- ============ ANSWER KEY ============ -->
+  <section id="screen-bank" hidden>
+    <div class="wrap">
+      <div class="topbar">
+        <h2 id="bank-title" style="font-size:24px">Answer Key</h2>
+        <button class="btn ghost" id="bank-back">Back</button>
+      </div>
+      <div class="card bank" style="padding:22px"><div id="bank-list"></div></div>
+      <div class="foot">55 questions · correct answers &amp; explanations</div>
+    </div>
+  </section>
+
+  <script src="js/questions.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
